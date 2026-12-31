@@ -6,7 +6,10 @@
 //
 //===----------------------------------------------------------------------===//
 
-#if defined(CRT_HAS_TF_MODE) && __LDBL_MANT_DIG__ == 64 && defined(__x86_64__)
+#include "int_lib.h"
+
+// The 80-bit source needs 128-bit integers.
+#if defined(CRT_HAS_128BIT) && __LDBL_MANT_DIG__ == 64 && defined(__x86_64__)
 #define SRC_80
 #define DST_BFLOAT
 #include "fp_trunc_impl.inc"
