@@ -1,0 +1,45 @@
+name: truncxfhf2 on Intel macOS
+on:
+  push:
+    branches: [truncxfhf2-macos-ci]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.variant }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel]
+        variant: [fixed, old-guard, main]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ci
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 2d612770393f7d57f2f0e58566b6b0a6656913c5
+          path: llvm-project
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            cmake
+            compiler-rt
+            runtimes
+            third-party
+            llvm/cmake
+            llvm/utils
+      - name: Install tools
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install cmake ninja lit
+          echo "$PWD/venv/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: ci/verify.sh "$PWD/llvm-project" ${{ matrix.variant }}
+      - name: check-builtins (fixed only, informational)
+        if: matrix.variant == 'fixed'
+        continue-on-error: true
+        run: ninja -C build check-builtins
