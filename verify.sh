@@ -8,7 +8,7 @@ echo "=== host"; uname -a
 EXTRA=()
 if [ "$OS" = Darwin ]; then
   sw_vers; sysctl -n machdep.cpu.brand_string
-  echo "Rosetta (1 = translated): $(sysctl -in sysctl.proc_translated || true)"
+  echo "sysctl.proc_translated (1 = Rosetta): $(sysctl -n sysctl.proc_translated 2>/dev/null || echo 'not present, so native')"
   EXTRA=(-DCOMPILER_RT_ENABLE_IOS=OFF -DCOMPILER_RT_ENABLE_WATCHOS=OFF
          -DCOMPILER_RT_ENABLE_TVOS=OFF -DCOMPILER_RT_ENABLE_XROS=OFF
          -DDARWIN_osx_ARCHS=x86_64 -DDARWIN_osx_BUILTIN_ARCHS=x86_64)
@@ -47,8 +47,8 @@ echo "=== disassembly of ___truncxfhf2 in the linked test executable"
 EXE=$SUITE/Output/truncxfhf2_test.c.tmp
 file "$EXE"
 nm "$EXE" | grep truncxfhf2
-if [ "$OS" = Darwin ]; then otool -tV "$EXE" | awk '/^___truncxfhf2:/{p=1;print;next} p&&/^_.*:$/{exit} p' > fn.s
-else objdump -d --no-show-raw-insn "$EXE" | awk '/<__truncxfhf2>:$/{p=1;print;next} p&&/^$/{exit} p' > fn.s; fi
+if [ "$OS" = Darwin ]; then xcrun objdump --disassemble-symbols=___truncxfhf2 --no-show-raw-insn "$EXE" > fn.s
+else llvm-objdump --disassemble-symbols=__truncxfhf2 --no-show-raw-insn "$EXE" > fn.s; fi
 cat fn.s
 [ "$(wc -l < fn.s)" -gt 10 ] || { echo "function body not found"; exit 1; }
 X87=$(grep -cE '[[:space:]](fldt|fstps)' fn.s || true); echo "fldt/fstps in __truncxfhf2: $X87"
