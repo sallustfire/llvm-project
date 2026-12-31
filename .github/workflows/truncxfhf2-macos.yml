@@ -39,6 +39,6 @@ jobs:
           echo "$PWD/venv/bin" >> "$GITHUB_PATH"
       - name: Build and test
         run: ci/verify.sh "$PWD/llvm-project" ${{ matrix.variant }}
-      - name: check-builtins (informational)
-        continue-on-error: true
+      - name: check-builtins (required for fixed)
+        continue-on-error: ${{ matrix.variant != 'fixed' }}
         run: ninja -C build check-builtins

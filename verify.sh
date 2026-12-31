@@ -35,6 +35,7 @@ cmake -G Ninja -S "$SRC/runtimes" -B "$BUILD" \
   -DCOMPILER_RT_BUILD_MEMPROF=OFF -DCOMPILER_RT_BUILD_ORC=OFF \
   -DCOMPILER_RT_BUILD_CTX_PROFILE=OFF -DCOMPILER_RT_INCLUDE_TESTS=ON \
   -DLLVM_EXTERNAL_LIT="$(command -v lit)" \
+  -DPython3_EXECUTABLE="$(command -v python3)" \
   ${TOOLS:+-DLLVM_TOOLS_BINARY_DIR="$TOOLS"} ${EXTRA[@]+"${EXTRA[@]}"} ${CMAKE_EXTRA:-}
 ninja -C "$BUILD" builtins
 
