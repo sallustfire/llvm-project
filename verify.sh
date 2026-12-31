@@ -51,7 +51,9 @@ if [ "$OS" = Darwin ]; then xcrun objdump --disassemble-symbols=___truncxfhf2 --
 else llvm-objdump --disassemble-symbols=__truncxfhf2 --no-show-raw-insn "$EXE" > fn.s; fi
 cat fn.s
 [ "$(wc -l < fn.s)" -gt 10 ] || { echo "function body not found"; exit 1; }
-X87=$(grep -cE '[[:space:]](fldt|fstps)' fn.s || true); echo "fldt/fstps in __truncxfhf2: $X87"
+# fstps is the 32-bit store that rounds to float. fldt and fstpt move the full
+# 80-bit value and lose nothing, so they are fine.
+FSTPS=$(grep -cE '[[:space:]]fstps' fn.s || true); echo "fstps in __truncxfhf2: $FSTPS"
 
 echo "=== verdict"
 # lit also exits 0 for a skipped test, so require an explicit PASS, or a FAIL
@@ -59,10 +61,10 @@ echo "=== verdict"
 need() { echo "check: $1"; shift; "$@" || { echo "VERDICT: FAILED"; exit 1; }; }
 if [ "$VARIANT" = fixed ]; then
   need "test passes" grep -q '^PASS: .*truncxfhf2_test' lit.log
-  need "no fldt/fstps" test "$X87" -eq 0
+  need "no fstps" test "$FSTPS" -eq 0
 else
   need "test fails" grep -q '^FAIL: .*truncxfhf2_test' lit.log
   need "it fails on a wrong result" grep -q 'error in test__truncxfhf2' lit.log
-  need "fldt/fstps present" test "$X87" -gt 0
+  need "fstps present" test "$FSTPS" -gt 0
 fi
 echo "VERDICT: as expected for $VARIANT"
